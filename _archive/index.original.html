@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JTV Worship Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Imported Google Fonts link for the Glitten Font Style -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
+    <style>
+        .menu-drawer { transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1); }
+        .menu-drawer.open { transform: translateX(0); }
+        .tab-slide { transition: transform 0.3s ease; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #282828; border-radius: 3px; }
+
+        /* --- THEME SYSTEM OVERRIDES --- */
+        body.light-mode { background-color: #f5f5f7 !important; color: #1d1d1f !important; }
+        body.light-mode ::-webkit-scrollbar-track { background: #eaeaea; }
+        body.light-mode ::-webkit-scrollbar-thumb { background: #bcbcbd; }
+         
+        /* Containers & Cards */
+        body.light-mode .bg-\[\#121212\], body.light-mode #sideMenuDrawer { background-color: #ffffff !important; border-color: #e5e5e7 !important; }
+        body.light-mode .bg-neutral-900 { background-color: #f5f5f7 !important; border-color: #d2d2d7 !important; color: #1d1d1f !important; }
+        body.light-mode .bg-black, body.light-mode #creatorPage { background-color: #f5f5f7 !important; }
+        body.light-mode .bg-\[\#282828\] { background-color: #e5e5e7 !important; color: #1d1d1f !important; border-color: #d2d2d7 !important; }
+         
+        /* Text Colors */
+        body.light-mode .text-white, body.light-mode h2, body.light-mode h4, body.light-mode strong { color: #1d1d1f !important; }
+        body.light-mode .text-neutral-400 { color: #515154 !important; }
+        body.light-mode .text-neutral-500 { color: #86868b !important; }
+        body.light-mode .text-neutral-600 { color: #6e6e73 !important; }
+         
+        /* Borders */
+        body.light-mode .border-neutral-800, body.light-mode .border-neutral-900, body.light-mode .border-b { border-color: #e5e5e7 !important; }
+         
+        /* Form Components */
+        body.light-mode input, body.light-mode textarea, body.light-mode select { background-color: #ffffff !important; color: #1d1d1f !important; border-color: #d2d2d7 !important; }
+        body.light-mode input::placeholder, body.light-mode textarea::placeholder { color: #bcbcbd !important; }
+        body.light-mode option { background-color: #ffffff !important; color: #1d1d1f !important; }
+    </style>
+</head>
+<body class="bg-black text-white font-sans antialiased p-4 md:p-8 max-w-4xl mx-auto flex flex-col min-h-screen justify-between relative overflow-x-hidden">
+
+    <!-- TOP NAVIGATION HEADER BAR -->
+    <header class="flex justify-between items-center z-40 relative">
+        <h1 class="text-xs font-black tracking-widest text-[#1DB954] uppercase font-mono">
+            JTV WORSHIP HUB
+        </h1>
+        <button onclick="toggleMenu(true)" class="text-xs font-mono font-black bg-neutral-900 text-white px-4 py-2 rounded-xl border border-neutral-800 hover:border-[#1DB954] transition shadow-md">
+            Menu ☰
+        </button>
+    </header>
+
+    <!-- MAIN LANDING NAVIGATION LINKS -->
+    <main class="flex-grow flex flex-col justify-center items-center my-12 gap-6">
+        <div class="text-center max-w-sm mb-4">
+            <!-- Glitten style applied strictly to the title header only -->
+            <h2 class="text-5xl font-black tracking-tight mb-2 text-white" style="font-family: 'Montserrat', sans-serif;">JTV-WLT 2026</h2>
+            <p class="text-xs text-neutral-500 font-medium tracking-widest uppercase font-mono mt-2">Worship Ecosystem Repository</p>
+        </div>
+         
+        <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md">
+            <a href="chords.html" class="flex-1 bg-[#121212] border-2 border-neutral-800 hover:border-[#1DB954] p-6 rounded-2xl text-center transition group shadow-xl">
+                <span class="text-2xl block mb-1">🎸</span>
+                <span class="text-base font-mono font-black block group-hover:text-[#1DB954] transition">Chords Library</span>
+                <span class="text-[11px] font-medium text-neutral-500 block mt-1">Transposable Chord Charts</span>
+            </a>
+            <a href="lyrics.html" class="flex-1 bg-[#121212] border-2 border-neutral-800 hover:border-amber-500 p-6 rounded-2xl text-center transition group shadow-xl">
+                <span class="text-2xl block mb-1">🎤</span>
+                <span class="text-base font-mono font-black block group-hover:text-amber-500 transition">Lyrics Portal</span>
+                <span class="text-[11px] font-medium text-neutral-500 block mt-1">Full Text Presentation</span>
+            </a>
+        </div>
+    </main>
+
+    <!-- INTEGRATED SLIDING SIDE MENU DRAWER -->
+    <div id="menuBgOverlay" onclick="toggleMenu(false)" class="hidden fixed inset-0 bg-black/70 z-40 transition-opacity opacity-0"></div>
+    <div id="sideMenuDrawer" class="menu-drawer fixed top-0 right-0 h-full w-80 bg-[#121212] border-l border-neutral-800 z-50 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto">
+        <div>
+            <div class="flex justify-between items-center border-b border-neutral-800 pb-4 mb-6">
+                <h3 class="text-xs font-mono font-black text-neutral-400 uppercase tracking-widest">Navigation</h3>
+                <button onclick="toggleMenu(false)" class="text-neutral-500 hover:text-white font-mono text-base font-black">✕</button>
+            </div>
+            <nav class="flex flex-col gap-3">
+                <!-- THEME TOGGLE BUTTON -->
+                <button onclick="toggleThemeMode()" class="w-full text-left font-mono font-black py-3 px-4 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition text-sm flex justify-between items-center">
+                    <span>🌓 Display Mode</span>
+                    <span id="themeLabel" class="text-[10px] uppercase px-2 py-0.5 rounded bg-neutral-800 text-neutral-400">Dark</span>
+                </button>
+                <div class="border-b border-neutral-800 my-1"></div>
+                 
+                <button onclick="openModal('aboutModal')" class="w-full text-left font-mono font-black py-3 px-4 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition text-sm">ℹ About App</button>
+                <!-- Add/Manage Chords and Lyrics buttons removed seamlessly from here -->
+                <button onclick="openModal('versionModal')" class="w-full text-left font-mono font-black py-3 px-4 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition text-sm">🚀 Version Update</button>
+            </nav>
+        </div>
+        <div class="text-[10px] font-mono text-neutral-600 border-t border-neutral-900 pt-4">
+            Logged: JTV-WLT 2026
+        </div>
+    </div>
+
+    <!-- POPUP DIALOG MODALS -->
+    <div id="modalContainer" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div id="aboutModal" class="hidden bg-[#121212] border border-neutral-800 p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl">
+            <h4 class="text-lg font-mono font-black text-white mb-2">About JTV Worship Hub</h4>
+            <p class="text-xs font-mono leading-relaxed text-neutral-400 mb-6">
+                This app is a custom, unified worship platform built for Jesus the True Vine Foursquare Gospel Church musicians and worship leaders. It simplifies managing transposable music charts, personal service notes, and song sets cleanly.
+            </p>
+            <button onclick="closeModal()" class="w-full bg-[#282828] font-mono font-black text-xs py-3 rounded-xl border border-neutral-700 hover:bg-neutral-700 transition">Dismiss</button>
+        </div>
+        <div id="versionModal" class="hidden bg-[#121212] border border-neutral-800 p-6 rounded-3xl max-w-sm w-full shadow-2xl">
+            <h4 class="text-lg font-mono font-black text-white mb-3 text-center">Version Details</h4>
+            <div class="space-y-2 text-xs font-mono text-neutral-400 mb-6">
+                <p><strong class="text-white">Build:</strong> v5.1.0 (2026 Edition)</p>
+                <p><strong class="text-white">Patches:</strong> Database integration panel, local storage synchronization layer, setlist block management, and chord profile tracking patterns added.</p>
+            </div>
+            <button onclick="closeModal()" class="w-full bg-[#282828] font-mono font-black text-xs py-3 rounded-xl border border-neutral-700 hover:bg-neutral-700 transition">Dismiss</button>
+        </div>
+    </div>
+
+    <!-- DYNAMIC INTERACTIVE ENGINE MANAGEMENT VIEW (Kept completely untouched) -->
+    <div id="creatorPage" class="hidden fixed inset-0 bg-black z-50 p-4 md:p-8 overflow-y-auto">
+        <div class="max-w-2xl mx-auto flex flex-col min-h-screen justify-between">
+            <div>
+                <div class="flex justify-between items-center border-b border-neutral-800 pb-4 mb-6">
+                    <button onclick="closeFormPage()" class="bg-[#282828] border border-neutral-700 px-4 py-2 rounded-full text-xs font-mono font-black transition text-white">← Main Menu</button>
+                    <span id="managementPageHeaderTitle" class="text-xs font-mono font-black text-amber-500 uppercase tracking-widest">CHORDS DASHBOARD</span>
+                    <div class="w-20"></div>
+                </div>
+
+                <div class="bg-[#121212] border border-neutral-800 p-1.5 rounded-2xl flex max-w-xs mx-auto mb-6">
+                    <button id="tabBtnForm" onclick="switchManagementTab(0)" class="flex-1 text-center py-2 rounded-xl text-xs font-mono font-black transition bg-[#1DB954] text-black">CREATE NEW</button>
+                    <button id="tabBtnDatabase" onclick="switchManagementTab(1)" class="flex-1 text-center py-2 rounded-xl text-xs font-mono font-black transition text-neutral-400">DATABASE</button>
+                </div>
+
+                <div class="relative overflow-hidden w-full">
+                    <!-- PANEL A: CREATE/EDIT FORM -->
+                    <div id="panelFormView" class="block space-y-4">
+                        <input type="hidden" id="editTargetId">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-mono font-black text-neutral-500 uppercase mb-1">Song Title</label>
+                                <input type="text" id="formTitle" placeholder="e.g., Way Maker" class="w-full bg-[#121212] border border-neutral-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-neutral-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono font-black text-neutral-500 uppercase mb-1">Artist / Lead</label>
+                                <input type="text" id="formArtist" placeholder="e.g., Sinach" class="w-full bg-[#121212] border border-neutral-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-neutral-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-mono font-black text-neutral-500 uppercase mb-1">Original Key</label>
+                                <select id="formKey" class="w-full bg-[#121212] border border-neutral-800 rounded-xl p-3 text-sm text-white font-mono focus:outline-none">
+                                    <option value="C">C</option><option value="C#">C#</option><option value="D">D</option><option value="D#">D#</option>
+                                    <option value="E">E</option><option value="F">F</option><option value="F#">F#</option><option value="G">G</option>
+                                    <option value="G#">G#</option><option value="A">A</option><option value="A#">A#</option><option value="B">B</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono font-black text-neutral-500 uppercase mb-1">Language Category</label>
+                                <select id="formLanguage" class="w-full bg-[#121212] border border-neutral-800 rounded-xl p-3 text-sm text-white focus:outline-none">
+                                    <option value="English">English</option>
+                                    <option value="Tagalog">Tagalog</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label id="formContentLabel" class="block text-[10px] font-mono font-black text-neutral-500 uppercase">Chord Sheet Structure Text</label>
+                                <span class="text-[9px] font-mono text-neutral-600 uppercase">Tags parsed dynamically</span>
+                            </div>
+                            <textarea id="formContent" rows="10" placeholder="Type chords or text layout structure here..." class="w-full bg-[#121212] border border-neutral-800 rounded-xl p-4 font-mono text-sm text-white focus:outline-none focus:border-neutral-500 resize-none"></textarea>
+                        </div>
+                        <button onclick="processSubmit()" id="formSubmitBtn" class="w-full bg-[#1DB954] text-black font-mono font-black text-xs py-3.5 rounded-xl shadow-lg hover:opacity-90 transition uppercase tracking-wider">Save Entry to Live Matrix</button>
+                    </div>
+
+                    <!-- PANEL B: REMOVE / DATABASE LIST -->
+                    <div id="panelDatabaseView" class="hidden space-y-2">
+                        <div class="text-[10px] font-mono font-black text-neutral-500 tracking-wider mb-2 uppercase">Stored Song Units</div>
+                        <div id="dbListContainer" class="space-y-2 max-h-[50vh] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="w-full border-t border-neutral-950 pt-4 text-center text-[10px] font-mono text-neutral-600">Unified Management Portal</div>
+        </div>
+    </div>
+
+    <!-- FOOTER (Left with original standard font style) -->
+    <footer class="w-full border-t border-neutral-900 pt-4 pb-2 text-center flex flex-col mt-8">
+        <p class="text-xs font-mono font-black tracking-widest text-neutral-500 mb-1">JTV-WLT 2026</p>
+        <p class="text-[11px] font-mono font-bold tracking-wider text-neutral-600">Jesus the True Vine Foursquare Gospel Church</p>
+        <p class="text-[11px] font-mono font-bold tracking-wider text-[#1DB954]">@abgacs</p>
+    </footer>
+
+    <script>
+// --- GLOBAL APP STATES ---
+        let currentActiveMode = 'chords';
+        let currentManagementTabIndex = 0;
+        const musicalKeys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+        // --- APPS SCRIPT CONFIGURATION ---
+        const API_BASE_URL = "https://script.google.com/macros/s/AKfycbzlh5cD4UtVXPoFcpRIWAVNAlbmjeNqEkN-pFPnmyElWsknUmKu5jwbdVmExcvgF0Ug/exec"; 
+
+        let songs = [];
+
+        // Dynamic Async Loading Controller Engine
+        async function fetchLiveMatrixData() {
+            try {
+                const response = await fetch(`${API_BASE_URL}?mode=${currentActiveMode}`);
+                songs = await response.json();
+                songs.sort((a, b) => a.title.localeCompare(b.title));
+                renderDatabaseList();
+            } catch (error) {
+                console.error("Critical Matrix Execution Error:", error);
+            }
+        }
+
+        // Processing Submit Forms straight to Live Google Matrix Sheets
+        async function processSubmit() {
+            const id = document.getElementById('editTargetId').value;
+            const title = document.getElementById('formTitle').value.trim();
+            const artist = document.getElementById('formArtist').value.trim();
+            const key = document.getElementById('formKey').value;
+            const language = document.getElementById('formLanguage').value;
+            const content = document.getElementById('formContent').value.trim();
+
+            if (!title || !artist || !content) {
+                alert("Please fill all properties cleanly before submittal.");
+                return;
+            }
+
+            const payload = {
+                action: 'save',
+                mode: currentActiveMode,
+                id: id || null,
+                title: title,
+                artist: artist,
+                key: key,
+                language: language,
+                content: content
+            };
+
+            const submitBtn = document.getElementById('formSubmitBtn');
+            submitBtn.innerText = "SYNCHRONIZING VECTOR MATRIX...";
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch(API_BASE_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    clearForm();
+                    await fetchLiveMatrixData();
+                    switchManagementTab(1);
+                }
+            } catch (error) {
+                alert("Synchronization pipeline broke. Check logs.");
+            } finally {
+                submitBtn.innerText = "Save Entry to Live Matrix";
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Interactive dynamic deletion systems
+        async function deleteSongUnit(targetId) {
+            if (!confirm("Are you certain you want to purge this structural unit line?")) return;
+
+            try {
+                const response = await fetch(API_BASE_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'delete', mode: currentActiveMode, id: targetId })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    await fetchLiveMatrixData();
+                }
+            } catch (error) {
+                console.error("Purge Error:", error);
+            }
+        }
+
+        // Alter openFormPage to initialize dynamic load tracking sequences
+        function openFormPage(mode) {
+            currentActiveMode = mode;
+            toggleMenu(false);
+            document.getElementById('creatorPage').classList.remove('hidden');
+            
+            const titleEl = document.getElementById('managementPageHeaderTitle');
+            const labelEl = document.getElementById('formContentLabel');
+            const submitBtn = document.getElementById('formSubmitBtn');
+            
+            if(mode === 'chords') {
+                titleEl.innerText = "CHORDS REPOSITORY";
+                labelEl.innerText = "Chord Sheet Structure Text";
+                submitBtn.className = "w-full bg-[#1DB954] text-black font-mono font-black text-xs py-3.5 rounded-xl shadow-lg hover:opacity-90 transition uppercase tracking-wider";
+            } else {
+                titleEl.innerText = "LYRICS REPOSITORY";
+                labelEl.innerText = "Clean Full Lyrics Document text";
+                submitBtn.className = "w-full bg-amber-500 text-black font-mono font-black text-xs py-3.5 rounded-xl shadow-lg hover:opacity-90 transition uppercase tracking-wider";
+            }
+            clearForm();
+            switchManagementTab(0);
+            fetchLiveMatrixData(); 
+        }
+
+        // --- THEME ENGINE LOGIC ---
+        function applyStoredTheme() {
+            const savedTheme = localStorage.getItem('jtv_theme_preference') || 'dark';
+            const body = document.body;
+            const label = document.getElementById('themeLabel');
+            
+            if (savedTheme === 'light') {
+                body.classList.add('light-mode');
+                if (label) label.innerText = "Light";
+            } else {
+                body.classList.remove('light-mode');
+                if (label) label.innerText = "Dark";
+            }
+        }
+        
+        function toggleThemeMode() {
+            const isLight = document.body.classList.contains('light-mode');
+            localStorage.setItem('jtv_theme_preference', isLight ? 'dark' : 'light');
+            applyStoredTheme();
+        }
+
+        window.addEventListener('DOMContentLoaded', applyStoredTheme);
+
+        function toggleMenu(open) {
+            const drawer = document.getElementById('sideMenuDrawer');
+            const overlay = document.getElementById('menuBgOverlay');
+            if (open) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => { overlay.classList.add('opacity-100'); drawer.classList.add('open'); }, 20);
+            } else {
+                drawer.classList.remove('open');
+                overlay.classList.remove('opacity-100');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        // --- NAVIGATION & VIEWS ---
+        function openModal(id) {
+            toggleMenu(false);
+            document.getElementById('modalContainer').classList.remove('hidden');
+            document.getElementById('aboutModal').classList.add('hidden');
+            document.getElementById('versionModal').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modalContainer').classList.add('hidden'); }
+
+        function openFormPage(mode) {
+            currentActiveMode = mode;
+            toggleMenu(false);
+            document.getElementById('creatorPage').classList.remove('hidden');
+            
+            const titleEl = document.getElementById('managementPageHeaderTitle');
+            const labelEl = document.getElementById('formContentLabel');
+            const submitBtn = document.getElementById('formSubmitBtn');
+            
+            if(mode === 'chords') {
+                titleEl.innerText = "CHORDS REPOSITORY";
+                labelEl.innerText = "Chord Sheet Structure Text";
+                submitBtn.className = "w-full bg-[#1DB954] text-black font-mono font-black text-xs py-3.5 rounded-xl shadow-lg hover:opacity-90 transition uppercase tracking-wider";
+            } else {
+                titleEl.innerText = "LYRICS REPOSITORY";
+                labelEl.innerText = "Clean Full Lyrics Document text";
+                submitBtn.className = "w-full bg-amber-500 text-black font-mono font-black text-xs py-3.5 rounded-xl shadow-lg hover:opacity-90 transition uppercase tracking-wider";
+            }
+            clearForm();
+            switchManagementTab(0);
+            fetchLiveMatrixData(); 
+        }
+
+        function closeFormPage() { document.getElementById('creatorPage').classList.add('hidden'); }
+
+        function switchManagementTab(idx) {
+            currentManagementTabIndex = idx;
+            const btnForm = document.getElementById('tabBtnForm');
+            const btnDb = document.getElementById('tabBtnDatabase');
+            const panelForm = document.getElementById('panelFormView');
+            const panelDb = document.getElementById('panelDatabaseView');
+            const accentColor = currentActiveMode === 'chords' ? '#1DB954' : '#f59e0b';
+            
+            if(idx === 0) {
+                btnForm.style.backgroundColor = accentColor;
+                btnForm.style.color = '#000000';
+                btnForm.classList.add('font-black');
+                btnDb.style.backgroundColor = 'transparent';
+                btnDb.style.color = '#a3a3a3';
+                btnDb.classList.remove('font-black');
+                panelForm.classList.remove('hidden');
+                panelDb.classList.add('hidden');
+            } else {
+                btnDb.style.backgroundColor = accentColor;
+                btnDb.style.color = '#000000';
+                btnDb.classList.add('font-black');
+                btnForm.style.backgroundColor = 'transparent';
+                btnForm.style.color = '#a3a3a3';
+                btnForm.classList.remove('font-black');
+                panelForm.classList.add('hidden');
+                panelDb.classList.remove('hidden');
+                renderDatabaseList();
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('editTargetId').value = '';
+            document.getElementById('formTitle').value = '';
+            document.getElementById('formArtist').value = '';
+            document.getElementById('formKey').value = 'C';
+            document.getElementById('formLanguage').value = 'English';
+            document.getElementById('formContent').value = '';
+            document.getElementById('formSubmitBtn').innerText = `Save ${currentActiveMode} Entry`;
+        }
+
+        // --- DATA OPERATIONS ---
+        function processSubmit() {
+            const idVal = document.getElementById('editTargetId').value;
+            const title = document.getElementById('formTitle').value.trim();
+            const artist = document.getElementById('formArtist').value.trim();
+            const key = document.getElementById('formKey').value;
+            const language = document.getElementById('formLanguage').value;
+            const content = document.getElementById('formContent').value;
+
+            if(!title || !artist || !content) { alert("Please complete all document inputs."); return; }
+
+            const storageKey = currentActiveMode === 'chords' ? 'jtv_chords_db' : 'jtv_lyrics_db';
+            let activeDb = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+            if(idVal) {
+                const idx = activeDb.findIndex(s => s.id == idVal);
+                if(idx !== -1) {
+                    activeDb[idx].title = title;
+                    activeDb[idx].artist = artist;
+                    activeDb[idx].key = key;
+                    activeDb[idx].language = language;
+                    activeDb[idx].chords = content;
+                }
+            } else {
+                activeDb.push({ id: Date.now(), title, artist, language, key, chords: content, notes: "" });
+            }
+
+            activeDb.sort((a,b) => a.title.localeCompare(b.title));
+            localStorage.setItem(storageKey, JSON.stringify(activeDb));
+            alert("Database Synced Successfully!");
+            clearForm();
+            switchManagementTab(1);
+        }
+
+        function renderDatabaseList() {
+            const container = document.getElementById('dbListContainer');
+            container.innerHTML = '';
+            const storageKey = currentActiveMode === 'chords' ? 'jtv_chords_db' : 'jtv_lyrics_db';
+            const activeDb = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+            if(activeDb.length === 0) {
+                container.innerHTML = '<p class="text-xs text-neutral-500 font-mono p-2">No song records found inside local segment context.</p>';
+                return;
+            }
+
+            activeDb.forEach(song => {
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between gap-2 w-full bg-neutral-900 border border-neutral-800 p-3 rounded-xl shadow-sm";
+                row.innerHTML = `
+                    <div class="truncate flex-1">
+                        <strong class="text-sm font-black block text-white font-mono truncate">${song.title}</strong>
+                        <span class="text-[11px] text-neutral-400 block font-bold font-mono">${song.artist} • ${song.key} [${song.language.substring(0,3)}]</span>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="triggerEditItem(${song.id})" class="text-[10px] font-mono font-black bg-neutral-800 hover:bg-neutral-700 text-white px-3 py-1.5 rounded-lg border border-neutral-700">EDIT</button>
+                        <button onclick="triggerDeleteItem(${song.id})" class="text-[10px] font-mono font-black bg-red-950/40 hover:bg-red-900 text-red-400 px-3 py-1.5 rounded-lg border border-red-900/40">DEL</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function triggerEditItem(id) {
+            const storageKey = currentActiveMode === 'chords' ? 'jtv_chords_db' : 'jtv_lyrics_db';
+            const activeDb = JSON.parse(localStorage.getItem(storageKey)) || [];
+            const song = activeDb.find(s => s.id == id);
+            if(!song) return;
+
+            document.getElementById('editTargetId').value = song.id;
+            document.getElementById('formTitle').value = song.title;
+            document.getElementById('formArtist').value = song.artist;
+            document.getElementById('formKey').value = song.key;
+            document.getElementById('formLanguage').value = song.language;
+            document.getElementById('formContent').value = song.chords;
+            
+            document.getElementById('formSubmitBtn').innerText = `Update ${song.title} (${currentActiveMode})`;
+            switchManagementTab(0);
+        }
+
+        function triggerDeleteItem(id) {
+            if(!confirm("Are you sure you want to permanently remove this entry from your matrix?")) return;
+            const storageKey = currentActiveMode === 'chords' ? 'jtv_chords_db' : 'jtv_lyrics_db';
+            let activeDb = JSON.parse(localStorage.getItem(storageKey)) || [];
+            activeDb = activeDb.filter(s => s.id != id);
+            localStorage.setItem(storageKey, JSON.stringify(activeDb));
+            
+            let playlists = JSON.parse(localStorage.getItem('worship_playlists')) || {};
+            Object.keys(playlists).forEach(setKey => {
+                playlists[setKey] = playlists[setKey].filter(item => item.id != id);
+            });
+            localStorage.setItem('worship_playlists', JSON.stringify(playlists));
+            renderDatabaseList();
+        }
+    </script>
+</body>
+</html>
