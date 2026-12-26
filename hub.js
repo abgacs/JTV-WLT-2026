@@ -41,16 +41,26 @@ const SHELL=c=>`
  </div>
  <div id="chips" class="chips">${['All','English','Tagalog'].map(l=>`<button data-l="${l}">${l}</button>`).join('')}</div>
  <div id="setBar" class="setbar" hidden><select id="setSel" aria-label="Choose setlist"></select><button class="pill" id="setNew">New</button><button class="pill" id="setRen">Rename</button><button class="pill danger" id="setDel">Delete</button></div>
+ <div id="masterBar" class="masterbar" hidden><span>Master mode</span><button class="pill" id="newSong">+ New song</button><button class="pill" id="lockBtn">Lock</button></div>
  <ul id="rows" class="rows"></ul>
  ${FOOT('')}
 </div>
 <div id="view" class="view" hidden>
- <div class="top"><header class="bar"><button class="ghost" id="back">‹ Back</button><div class="ctx" id="ctx"><b id="vTitle"></b><span id="vSub"></span><select id="setPick" aria-label="Jump to a song in this setlist" hidden></select></div><button class="ghost" data-theme-btn aria-label="Switch light or dark theme">◐</button></header>
+ <div class="top"><header class="bar"><button class="ghost" id="back">‹ Back</button><div class="ctx" id="ctx"><b id="vTitle"></b><span id="vSub"></span><select id="setPick" aria-label="Jump to a song in this setlist" hidden></select></div><button class="ghost" id="editBtn" hidden>Edit</button><button class="ghost" data-theme-btn aria-label="Switch light or dark theme">◐</button></header>
  <div class="seg" id="tabSeg"><button data-t="0">${c.tab}</button><button data-t="1">Notes</button></div></div>
  <main id="sheet" class="sheet ${c.kind==='lyrics'?'words':''}"></main>
  <textarea id="notes" hidden placeholder="Notes for this song. Saved on this device." aria-label="Song notes"></textarea>
  <nav class="dock" id="dock" aria-label="Song controls"></nav>
-</div>`;
+</div>
+<dialog id="editDlg" class="editdlg"><h2 id="eTitleH">Song</h2>
+ <label>Title<input id="eTitle" autocomplete="off"></label>
+ <label>Artist<input id="eArtist" autocomplete="off"></label>
+ <div class="two"><label>Language<input id="eLang" list="langList" autocomplete="off" placeholder="English"></label><label>Key<input id="eKey" autocomplete="off" placeholder="G"></label></div>
+ <datalist id="langList"><option value="English"><option value="Tagalog"></datalist>
+ <label>${c.kind==='chords'?'Chords':'Lyrics'}<textarea id="eBody" spellcheck="false"></textarea></label>
+ <p id="eMsg" role="status"></p>
+ <button type="button" id="eSave" class="solid">Save to sheet</button><button type="button" id="eCancel">Cancel</button><button type="button" id="eDel" class="danger" hidden>Delete song</button>
+</dialog>`;
 
 function initHub(c){
  cfg=c;baseFont=fontSize=+localStorage.getItem('jtv_font_'+c.kind)||c.font;
@@ -64,6 +74,8 @@ function initHub(c){
  $('#setSel').onchange=e=>{curSet=e.target.value;renderSongList()};
  $('#setNew').onclick=()=>{if(newSet())renderSongList()};$('#setRen').onclick=renameSet;$('#setDel').onclick=deleteSet;
  $('#back').onclick=closeSong;
+ $('#newSong').onclick=()=>openEditor(null);$('#lockBtn').onclick=()=>{sessionStorage.removeItem('jtv_master');renderSongList();toast('Master mode locked.')};
+ $('#editBtn').onclick=()=>openEditor(cur);$('#eCancel').onclick=()=>$('#editDlg').close();$('#eSave').onclick=saveSong;$('#eDel').onclick=deleteSong;
  $('#setPick').onchange=e=>{const i=+e.target.value,it=playlists[curSet][i],t=it&&songs.find(x=>sameId(x.id,it.id));if(t)openSong(t,true,i)};
  $$('#tabSeg button').forEach(b=>b.onclick=()=>setTab(+b.dataset.t));
  $('#notes').oninput=e=>{if(!cur)return;notesDb[cur.id]=e.target.value;localStorage.setItem(cfg.notesKey,JSON.stringify(notesDb))};
@@ -76,7 +88,7 @@ function renderSongList(){
  const rows=$('#rows');if(!cfg||!rows)return;rows.innerHTML='';
  $$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
  $$('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
- $('#chips').hidden=$('#q').hidden=mode!=='songs';$('#setBar').hidden=mode!=='sets';
+ $('#chips').hidden=$('#q').hidden=mode!=='songs';$('#setBar').hidden=mode!=='sets';$('#masterBar').hidden=!(isMaster()&&mode==='songs');
  if(mode==='sets')return renderSets(rows);
  const q=query.toLowerCase().trim();
  const list=songs.filter(s=>(lang==='All'||s.language===lang)&&((s.title||'').toLowerCase().includes(q)||(s.artist||'').toLowerCase().includes(q)));
@@ -137,7 +149,7 @@ function renderView(){
  if(fromSet)pick.innerHTML=playlists[curSet].map((it,i)=>{const x=songs.find(y=>sameId(y.id,it.id));return x?`<option value="${i}"${i===setIdx?' selected':''}>${i+1}. ${esc(x.title)}</option>`:''}).join('');
  sh.style.setProperty('--fs',fontSize+'px');
  sh.innerHTML=cfg.kind==='chords'?chordsHTML(s.chords,keyOffset):lyricsHTML(s.lyrics||s.content);
- $('#notes').value=notesDb[s.id]??s.notes??'';
+ $('#notes').value=notesDb[s.id]??s.notes??'';$('#editBtn').hidden=!isMaster();
  renderDock();
 }
 function renderDock(){
@@ -160,3 +172,51 @@ function setTab(t){$('#sheet').hidden=t===1;$('#notes').hidden=t===0;$$('#tabSeg
 async function lockScreen(){try{if('wakeLock'in navigator&&!wake)wake=await navigator.wakeLock.request('screen')}catch{}}
 function releaseScreen(){try{wake?.release()}catch{}wake=null}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur){wake=null;lockScreen()}});
+
+/* ---- master access: add, edit and delete songs in the Google Sheet ---- */
+let editing=null;
+const isMaster=()=>!!sessionStorage.getItem('jtv_master');
+async function sheetPost(body){
+ try{const r=await fetch(API_URL.split('?')[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({mode:cfg.kind,pass:sessionStorage.getItem('jtv_master'),...body})});return await r.json()}
+ catch(e){return{status:'error',message:'Could not reach the sheet. Check your connection.'}}
+}
+function sheetError(r){
+ if(/password/i.test(r.message||'')){sessionStorage.removeItem('jtv_master');$('#editDlg').close();renderSongList();toast('Master password not accepted. Unlock again from the menu.')}
+ else $('#eMsg').textContent=r.message||'Could not save to the sheet.';
+}
+function openEditor(s){
+ editing=s;$('#eTitleH').textContent=s?'Edit song':'New song';
+ $('#eTitle').value=s?.title||'';$('#eArtist').value=s?.artist||'';$('#eLang').value=s?.language||(lang!=='All'?lang:'');$('#eKey').value=s?.key||'';
+ $('#eBody').value=s?((cfg.kind==='chords'?s.chords:(s.lyrics||s.content))||''):'';
+ $('#eMsg').textContent='';$('#eDel').hidden=!s;$('#editDlg').showModal();
+}
+async function saveSong(){
+ const title=$('#eTitle').value.trim();if(!title){$('#eMsg').textContent='Title is required.';return}
+ const btn=$('#eSave');btn.disabled=true;btn.textContent='Saving…';
+ const rec={id:editing?editing.id:String(Date.now()),title,artist:$('#eArtist').value.trim(),language:$('#eLang').value.trim(),key:$('#eKey').value.trim(),content:$('#eBody').value};
+ const r=await sheetPost({action:'save',...rec});
+ btn.disabled=false;btn.textContent='Save to sheet';
+ if(r.status!=='success')return sheetError(r);
+ const field=cfg.kind==='chords'?'chords':'lyrics',song={id:r.id||rec.id,title:rec.title,artist:rec.artist,language:rec.language,key:rec.key,[field]:rec.content};
+ const i=songs.findIndex(x=>sameId(x.id,song.id));if(i>=0)songs[i]={...songs[i],...song};else songs.push(song);
+ songs.sort((a,b)=>(a.title||'').localeCompare(b.title||''));
+ localStorage.setItem(cfg.dbKey,JSON.stringify(songs));$('#editDlg').close();
+ toast(editing?'Saved to the sheet.':'Song added to the sheet.');
+ if(cur&&editing){cur=songs.find(x=>sameId(x.id,song.id));renderView()}else renderSongList();
+}
+async function deleteSong(){
+ if(!editing||!confirm(`Delete "${editing.title}" from the sheet? You can only undo this from the sheet's version history.`))return;
+ const r=await sheetPost({action:'delete',id:editing.id});if(r.status!=='success')return sheetError(r);
+ const i=songs.findIndex(x=>sameId(x.id,editing.id));if(i>=0)songs.splice(i,1);
+ localStorage.setItem(cfg.dbKey,JSON.stringify(songs));$('#editDlg').close();toast('Song deleted.');closeSong();
+}
+function initHome(verify){
+ applyStoredTheme();
+ $('#themeBtn').onclick=toggleThemeMode;$('#aboutBtn').onclick=()=>$('#aboutDlg').showModal();$('#verBtn').onclick=()=>$('#verDlg').showModal();
+ const btn=$('#masterBtn'),dlg=$('#masterDlg'),paint=()=>{const on=isMaster();$('#mOff').hidden=on;$('#mOn').hidden=!on;btn.textContent=on?'Master’s access: on':'Master’s access';$('#mMsg').textContent=''};
+ paint();btn.onclick=()=>{paint();dlg.showModal()};
+ $('#mUnlock').onclick=async()=>{const p=$('#mPass').value;if(!p)return;const b=$('#mUnlock');b.disabled=true;b.textContent='Checking…';
+  const r=await verify(p);b.disabled=false;b.textContent='Unlock';
+  if(r.status==='success'){sessionStorage.setItem('jtv_master',p);$('#mPass').value='';paint();toast('Master mode is on.')}else $('#mMsg').textContent=r.message||'Could not unlock.'};
+ $('#mLock').onclick=()=>{sessionStorage.removeItem('jtv_master');paint();toast('Master mode locked.')};
+}

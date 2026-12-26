@@ -53,7 +53,7 @@ function syncFromGoogleSheets() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    initHub({kind:'chords',title:'Chords',tab:'Chords',font:22,max:48,setsKey:'worship_playlists',notesKey:'jtv_custom_music_notes',defaultSet:'Sunday Morning Set'});
+    initHub({kind:'chords',title:'Chords',tab:'Chords',font:22,max:48,dbKey:'jtv_chords_db',setsKey:'worship_playlists',notesKey:'jtv_custom_music_notes',defaultSet:'Sunday Morning Set'});
     if (API_URL && !API_URL.startsWith("PASTE_YOUR") && songs.length === 0) {
         syncFromGoogleSheets();
     }

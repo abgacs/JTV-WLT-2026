@@ -13,20 +13,27 @@
   <div class="center">
   <section class="hero"><h2 class="hero-h">JTV-WLT 2026</h2><p class="hero-sub">WORSHIP ECOSYSTEM REPOSITORY</p></section>
  <nav class="tiles">
-  <a class="tile" href="chords.html"><span class="tile-h">Chords</span><span class="tile-p">Chords, Setlists, and Notes.</span></a>
-  <a class="tile" href="lyrics.html"><span class="tile-h">Lyrics</span><span class="tile-p">Lyrics, Setlists, and Notes.</span></a>
+  <a class="tile" href="chords.html"><span class="tile-h">Chords</span><span class="tile-p">Charts you can transpose, with setlists and notes.</span></a>
+  <a class="tile" href="lyrics.html"><span class="tile-h">Lyrics</span><span class="tile-p">Large, clean words for the music stand or the screen.</span></a>
  </nav>
  </div>
- <footer class="foot"><div class="links"><button class="ghost" id="aboutBtn">About</button><button class="ghost" id="verBtn">Version</button></div>JTV-WLT 2026<br>Jesus the True Vine Foursquare Gospel Church<br>@abgacs</footer>
+ <footer class="foot"><div class="links"><button class="ghost" id="aboutBtn">About</button><button class="ghost" id="verBtn">Version</button><button class="ghost" id="masterBtn">Master’s access</button></div>JTV-WLT 2026<br>Jesus the True Vine Foursquare Gospel Church<br>@abgacs</footer>
 </main>
-<dialog id="aboutDlg"><h2>About JTV Worship Hub</h2><p>A worship platform built for the musicians and worship leaders of Jesus the True Vine Foursquare Gospel Church. It keeps transposable chord charts, lyrics, personal notes and setlists in one place.</p><form method="dialog"><button>Close</button></form></dialog>
-<dialog id="verDlg"><h2>Version</h2><p>Build v6.0.0 (2026 Edition). New layout and theme, safer chord transposing, next and previous song in a setlist, and the screen stays awake while you read a song.</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="aboutDlg"><h2>About JTV Worship Hub</h2><p>A worship platform built for the musicians and worship leaders of Jesus the True Vine Foursquare Gospel Church. It keeps transposable chord charts, lyrics, personal notes and setlists in one place.</p><form method="dialog"><button class="solid">Close</button></form></dialog>
+<dialog id="verDlg"><h2>Version</h2><p>Build v6.1.0 (2026 Edition). New: Master’s access, for adding, editing and deleting songs from the app and saving them to the Google Sheet. Also new: standard chord names when transposing, a setlist dropdown in the song view, font size saved per setlist song, and a new menu layout.</p><form method="dialog"><button class="solid">Close</button></form></dialog>
+<dialog id="masterDlg"><h2>Master’s access</h2>
+<div id="mOff"><p>Enter the master password to add, edit and delete songs. Changes are saved to your Google Sheet.</p><input id="mPass" type="password" autocomplete="current-password" placeholder="Master password" aria-label="Master password"><p id="mMsg" role="status"></p><button type="button" id="mUnlock" class="solid">Unlock</button></div>
+<div id="mOn" hidden><p>Master mode is on. Open Chords or Lyrics to add or edit songs.</p><button type="button" id="mLock">Lock</button></div>
+<form method="dialog"><button>Close</button></form></dialog>
 <script src="hub.js"></script>
 <script>
-applyStoredTheme();
-document.getElementById('themeBtn').onclick = toggleThemeMode;
-document.getElementById('aboutBtn').onclick = () => document.getElementById('aboutDlg').showModal();
-document.getElementById('verBtn').onclick = () => document.getElementById('verDlg').showModal();
+// Same Google Sheet link the Chords page uses. Only needed here to check the master password.
+const API_URL = "https://script.google.com/macros/s/AKfycbzlh5cD4UtVXPoFcpRIWAVNAlbmjeNqEkN-pFPnmyElWsknUmKu5jwbdVmExcvgF0Ug/exec";
+initHome(async p => {
+  try {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'verify', pass: p }) });
+    return await r.json();
+  } catch (e) { return { status: 'error', message: 'Could not reach the sheet. Check your connection.' }; }
+});
 </script>
 </body></html>
- 
